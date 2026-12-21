@@ -94,10 +94,21 @@
         </div>
       </div>
 
-      <!-- 右側：異鄉人身分名片徽章 -->
-      <div class="flex items-center space-x-3">
+      <!-- 右側：聲線、定位、示範引擎與異鄉人身分名片徽章 -->
+      <div class="flex items-center space-x-2 flex-wrap justify-end">
+        <select id="voiceGenderSelect" onchange="onVoiceGenderChange()" class="bg-sand-50 border border-sand-200 rounded-full px-3 py-1.5 text-xs font-bold text-stone-700">
+          <option value="female">溫柔女聲</option>
+          <option value="male">穩重男聲</option>
+        </select>
+        <button type="button" onclick="detectGeoLocation()" class="bg-sage-100 hover:bg-sage-200 text-sage-700 px-3 py-1.5 rounded-full border border-sage-600/30 text-xs font-bold">
+          <i class="fa-solid fa-location-crosshairs mr-1"></i>定位
+        </button>
+        <button type="button" onclick="openApiEngineModal()" class="bg-sand-50 hover:bg-sand-100 text-stone-700 px-3 py-1.5 rounded-full border border-sand-200 text-xs font-bold">
+          <i class="fa-solid fa-key text-amber-600 mr-1"></i><span id="apiEngineBadgeText">示範引擎</span>
+        </button>
         <button id="profileBadgeBtn" onclick="openProfileModal()" class="flex items-center space-x-2 bg-sand-100 hover:bg-sand-200 text-stone-700 px-3.5 py-1.5 rounded-full border border-sand-200 transition text-sm shadow-sm group">
-          <i class="fa-solid fa-address-card text-amber-600 group-hover:scale-110 transition-transform"></i>
+          <img id="badgeAvatarImg" src="./dd31304c.png" alt="頭像" class="w-5 h-5 rounded-full object-cover border border-amber-300 hidden">
+          <i id="badgeAvatarIcon" class="fa-solid fa-address-card text-amber-600 group-hover:scale-110 transition-transform"></i>
           <span id="badgeProfileText" class="font-bold text-xs sm:text-sm text-stone-800">來自台中的谷谷</span>
           <i class="fa-solid fa-pen text-[10px] text-stone-400 group-hover:text-amber-600"></i>
         </button>
@@ -195,8 +206,8 @@
         </div>
 
         <!-- 快捷標籤提示 -->
-        <div class="px-4 py-2.5 bg-sand-50/80 border-t border-sand-100 flex items-center space-x-2 overflow-x-auto text-xs">
-          <span class="text-stone-400 whitespace-nowrap font-medium"><i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-600"></i>熱門指引：</span>
+        <div id="quickChipsBar" class="px-4 py-2.5 bg-sand-50/80 border-t border-sand-100 flex items-center space-x-2 overflow-x-auto text-xs">
+          <span id="quickChipsLabel" class="text-stone-400 whitespace-nowrap font-medium"><i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-600"></i>熱門指引：</span><span id="quickChipsButtons" class="flex items-center space-x-2">
           <button onclick="quickSend('推薦新竹最值得拍照打卡的熱門私房景點')" class="px-3 py-1 bg-white hover:bg-fuchsia-50 hover:text-fuchsia-800 border border-fuchsia-200 rounded-full whitespace-nowrap transition font-bold shadow-xs">
             📸 打卡熱點 (魚鱗天梯/豆腐岩)
           </button>
@@ -227,6 +238,7 @@
           <button onclick="quickSend('新竹有哪些跟風有關的歷史古蹟景點？')" class="px-3 py-1 bg-white hover:bg-stone-100 hover:text-stone-800 border border-sand-200 rounded-full whitespace-nowrap transition shadow-xs">
             🏛️ 歷史文化古蹟 (東門城/州廳)
           </button>
+          </span>
         </div>
 
         <!-- 底部輸入列 -->
@@ -543,6 +555,15 @@
       </p>
 
       <div class="space-y-3">
+        <div class="flex items-center gap-3 pb-2">
+          <img id="modalAvatarPreview" src="./dd31304c.png" alt="頭像預覽" class="w-14 h-14 rounded-full object-cover border border-amber-300 bg-sand-50 shrink-0" onerror="this.style.display='none'">
+          <div class="space-y-1">
+            <label class="inline-block px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 rounded-lg text-xs font-bold cursor-pointer transition">
+              存入相片 <input type="file" id="profilePhotoInput" accept="image/*" class="hidden" onchange="handleProfilePhotoUpload(event)">
+            </label>
+            <button type="button" onclick="clearProfilePhoto()" class="block text-[11px] text-stone-400 hover:text-stone-700">清除自訂相片</button>
+          </div>
+        </div>
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">該怎麼稱呼你？</label>
           <input type="text" id="inputNickname" placeholder="例如：谷谷、阿光" class="w-full px-3.5 py-2 text-sm bg-sand-50 rounded-xl border border-sand-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
@@ -559,6 +580,7 @@
             <option value="竹科 北漂新鮮工程師">竹科 北漂新鮮工程師</option>
             <option value="新竹 獨立生活漫遊者">新竹 獨立生活漫遊者</option>
           </select>
+          <input type="text" id="inputCustomIdentity" placeholder="或自己填入角色（例如：智慧製造碩專生、外派工程師）" class="mt-2 w-full px-3.5 py-2 text-sm bg-sand-50 rounded-xl border border-sand-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
         </div>
       </div>
 
@@ -1232,7 +1254,17 @@
     function openProfileModal() {
       document.getElementById('inputNickname').value = state.profile.nickname;
       document.getElementById('inputHometown').value = state.profile.hometown;
-      document.getElementById('inputIdentity').value = state.profile.identity;
+      const sel = document.getElementById('inputIdentity');
+      const customInp = document.getElementById('inputCustomIdentity');
+      const presets = Array.from(sel.options).map(o => o.value);
+      if (presets.includes(state.profile.identity)) {
+        sel.value = state.profile.identity;
+        customInp.value = '';
+      } else {
+        sel.value = '新竹 獨立生活漫遊者';
+        customInp.value = state.profile.identity || '';
+      }
+      if (typeof applyProfileAvatarUI === 'function') applyProfileAvatarUI();
       document.getElementById('profileModal').classList.remove('hidden');
     }
 
@@ -1243,9 +1275,11 @@
     function saveProfile() {
       const nickname = document.getElementById('inputNickname').value.trim() || '異鄉朋友';
       const hometown = document.getElementById('inputHometown').value.trim() || '外地';
-      const identity = document.getElementById('inputIdentity').value;
+      const customId = (document.getElementById('inputCustomIdentity')?.value || '').trim();
+      const identity = customId || document.getElementById('inputIdentity').value;
+      const avatarDataUrl = state.profile?.avatarDataUrl || '';
 
-      state.profile = { nickname, hometown, identity };
+      state.profile = { nickname, hometown, identity, avatarDataUrl };
       localStorage.setItem('nestwind_profile', JSON.stringify(state.profile));
       updateProfileDisplay();
         refreshAutoCareBanner();
@@ -1286,10 +1320,71 @@
       }
     }
 
+    function isHsinchuRegion(reg) {
+      return /新竹|竹北/.test((reg || '').trim());
+    }
+
+    function getWelcomeContent(reg) {
+      const name = escapeHtml(state.profile.nickname);
+      const safeReg = escapeHtml(reg);
+      if (isHsinchuRegion(reg)) {
+        return {
+          greeting: `嗨，${name}！歡迎來到新竹。我知道離開熟悉的家鄉，在適應兩點一線生活時，偶爾會想「拍照打卡」、「出門漫遊」或「放肆大吃」犒賞自己。`,
+          desc: `✨ <b>全向度 1/3 精選推薦</b>：想找<b>「📸 打卡熱點」</b>、<b>「🌿 慢活漫遊」</b>、<b>「☕ 人氣咖啡」</b>、<b>「🍲 熱門火鍋」</b>、<b>「🥩 人氣牛排」</b>、<b>「🥢 城隍廟小吃」</b>、<b>「🍺 居酒屋小酌」</b>、<b>「🚲 愜意單車」</b>、<b>「🚌 自由行公車」</b>或<b>「🏛️ 歷史文化古蹟」</b>，隨時輸入或點擊下方快捷標籤，我會調出新竹 Google 評分最高、各類 Top 3 好店與實況導航！`,
+          speech: `嗨，${state.profile.nickname}，今天辛苦了。想去魚鱗天梯吹吹海風、到暗室微光吃焦糖布丁，還是去吃一頓滾燙的沙茶火鍋犒賞自己呢？`
+        };
+      }
+      return {
+        greeting: `嗨，${name}！歡迎來到${safeReg}。我知道離開熟悉的家鄉，在適應兩點一線生活時，偶爾會想「拍照打卡」、「出門漫遊」或「放肆大吃」犒賞自己。`,
+        desc: `✨ <b>全台 Google Map 區域精選</b>：目前已切換至「<b>${safeReg}</b>」，點選下方類別或送出需求，將直接開啟 <b>Google Map ${safeReg} + 打卡熱點評分最高推薦</b> 導航。`,
+        speech: `嗨，${state.profile.nickname}，歡迎來到${reg}。想找打卡熱點或評分最高的去處，我們直接用 Google 地圖導航。`
+      };
+    }
+
+    function renderQuickChips() {
+      const reg = (document.getElementById('activeRegionInput')?.value || '新竹').trim() || '新竹';
+      const labelEl = document.getElementById('quickChipsLabel');
+      const boxEl = document.getElementById('quickChipsButtons');
+      if (!labelEl || !boxEl) return;
+      if (isHsinchuRegion(reg)) {
+        labelEl.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-600"></i>熱門指引：';
+        const chips = [
+          ['📸 打卡熱點 (魚鱗天梯/豆腐岩)', '推薦新竹最值得拍照打卡的熱門私房景點', 'border-fuchsia-200 hover:bg-fuchsia-50 hover:text-fuchsia-800 font-bold'],
+          ['🌿 慢活漫遊 (十八尖山/青青草原)', '新竹有哪些適合假日漫遊散策的自然步道？', 'border-teal-200 hover:bg-teal-50 hover:text-teal-800 font-bold'],
+          ['☕ 人氣咖啡 (暗室微光/吉十肉桂捲)', '想找新竹最有特色的人氣老屋咖啡廳', 'border-amber-200 hover:bg-amber-50 hover:text-amber-800 font-bold'],
+          ['🍲 人氣火鍋 (汕頭/麻辣/石頭鍋)', '我想找新竹必吃的火鍋店好好犒賞自己', 'border-red-200 hover:bg-red-50 hover:text-red-800 font-bold'],
+          ['🥩 大口吃牛排 (巨城Buffet/美式)', '推薦新竹大口吃肉的排隊牛排店', 'border-sand-200 hover:bg-stone-100 hover:text-stone-900 font-bold'],
+          ['🥢 城隍廟小吃 (鴨香飯/米粉)', '想去城隍廟周邊吃最道地的新竹在地小吃', 'border-orange-200 hover:bg-orange-50 hover:text-orange-800 font-bold'],
+          ['🍺 居酒屋小酌 (喝生啤酒)', '我想找一個可以放肆大喝的啤酒屋或居酒屋讓我心情輕鬆', 'border-rose-200 hover:bg-rose-50 hover:text-rose-800 font-bold'],
+          ['🚲 愜意單車路線 (十七公里)', '新竹有哪些輕鬆愜意的腳踏車路線？', 'border-emerald-200 hover:bg-emerald-50 hover:text-emerald-800'],
+          ['🚌 自由行公車 (1路大動脈)', '初到新竹推薦搭哪幾條公車路線自由行？', 'border-blue-200 hover:bg-blue-50 hover:text-blue-800'],
+          ['🏛️ 歷史文化古蹟 (東門城/州廳)', '新竹有哪些跟風有關的歷史古蹟景點？', 'border-sand-200 hover:bg-stone-100 hover:text-stone-800']
+        ];
+        boxEl.innerHTML = chips.map(([t, q, cls]) => `<button onclick="quickSend('${q}')" class="px-3 py-1 bg-white border ${cls} rounded-full whitespace-nowrap transition shadow-xs">${t}</button>`).join('');
+      } else {
+        labelEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-600"></i>${escapeHtml(reg)}精選：`;
+        const cats = [['打卡熱點推薦','打卡熱點 評分最高'],['慢活漫遊推薦','慢活漫遊 評分最高'],['咖啡廳推薦','咖啡廳 評分最高'],['火鍋推薦','火鍋 評分最高'],['牛排推薦','牛排 評分最高'],['在地小吃推薦','在地小吃 評分最高'],['居酒屋推薦','居酒屋 評分最高'],['單車路線推薦','單車路線 評分最高'],['歷史古蹟推薦','歷史古蹟 評分最高']];
+        boxEl.innerHTML = cats.map(([label, kw]) => `<button onclick="quickSend('${escapeHtml(reg + ' ' + kw)}')" class="px-3 py-1 bg-white hover:bg-amber-50 hover:text-amber-800 border border-amber-200 rounded-full whitespace-nowrap transition font-bold shadow-xs">${label}</button>`).join('');
+      }
+    }
+
+    function updateWelcomeMessage(regOverride = null) {
+      const reg = (regOverride || document.getElementById('activeRegionInput')?.value || '新竹').trim() || '新竹';
+      const content = getWelcomeContent(reg);
+      const g = document.getElementById('welcomeGreeting');
+      const d = document.getElementById('welcomeDesc');
+      const s = document.getElementById('welcomeSpeechBtn');
+      if (g) g.innerHTML = content.greeting;
+      if (d) d.innerHTML = content.desc;
+      if (s) s.dataset.speech = content.speech;
+    }
+
     function initChat() {
       const chatContainer = document.getElementById('chatMessages');
       if (!chatContainer) return;
       chatContainer.innerHTML = '';
+      const reg = (document.getElementById('activeRegionInput')?.value || '新竹').trim() || '新竹';
+      const content = getWelcomeContent(reg);
       
       const welcomeMsg = `
         <div class="flex items-start gap-3">
@@ -1298,13 +1393,13 @@
           </div>
           <div class="space-y-2 max-w-[85%]">
             <div class="bg-white p-4 rounded-2xl rounded-tl-sm border border-sand-200 shadow-sm text-stone-800 text-sm leading-relaxed space-y-2">
-              <p>嗨，${escapeHtml(state.profile.nickname)}！歡迎來到新竹。我知道離開熟悉的家鄉，在適應兩點一線生活時，偶爾會想「拍照打卡」、「出門漫遊」或「放肆大吃」犒賞自己。</p>
-              <p class="text-xs text-stone-600 bg-sand-50 p-2.5 rounded-xl border border-sand-200">
-                ✨ <b>全向度 1/3 精選推薦</b>：想找<b>「📸 打卡熱點」</b>、<b>「🌿 慢活漫遊」</b>、<b>「☕ 人氣咖啡」</b>、<b>「🍲 熱門火鍋」</b>、<b>「🥩 人氣牛排」</b>、<b>「🥢 城隍廟小吃」</b>、<b>「🍺 居酒屋小酌」</b>、<b>「🚲 愜意單車」</b>、<b>「🚌 自由行公車」</b>或<b>「🏛️ 歷史文化古蹟」</b>，隨時輸入或點擊下方快捷標籤，我會調出新竹 Google 評分最高、各類 Top 3 好店與實況導航！
+              <p id="welcomeGreeting">${content.greeting}</p>
+              <p id="welcomeDesc" class="text-xs text-stone-600 bg-sand-50 p-2.5 rounded-xl border border-sand-200">
+                ${content.desc}
               </p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="speakText('嗨，${escapeHtml(state.profile.nickname)}，今天辛苦了。想去魚鱗天梯吹吹海風、到暗室微光吃焦糖布丁，還是去吃一頓滾燙的沙茶火鍋犒賞自己呢？')" class="text-[11px] text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 transition">
+              <button id="welcomeSpeechBtn" onclick="speakText(this.dataset.speech)" data-speech="${escapeHtml(content.speech)}" class="text-[11px] text-amber-800 hover:text-amber-900 font-bold flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 transition">
                 <i class="fa-solid fa-headphones"></i>
                 <span>🎧 聽聽暖心絮語</span>
               </button>
@@ -1313,6 +1408,7 @@
         </div>
       `;
       chatContainer.innerHTML = welcomeMsg;
+      renderQuickChips();
     }
 
     function quickSend(text) {
@@ -1455,6 +1551,9 @@
       const msgEl = document.getElementById('careMessage');
       if (headingEl) headingEl.innerText = `${reg}・${period}`;
       if (msgEl) msgEl.innerText = msg;
+      renderQuickChips();
+      updateWelcomeMessage(reg);
+      if (typeof renderQuestCard === 'function') renderQuestCard();
     }
 
     function speakCareBanner() {
@@ -1470,43 +1569,22 @@
         refreshAutoCareBanner(city);
       }
 
-      if (city !== '新竹') {
-        const bucket = flags.isHotpot ? 'hotpot' : 'cafe';
-        const cityPack = REGION_CURATED_LISTS[city] || REGION_CURATED_LISTS['台北'];
-        const list = cityPack[bucket] || cityPack.cafe;
-        const introText = `${state.profile.nickname}，已依你指定的「${city}」區域，比照棲風 1/3 精選方式列出評價靠前的代表去處：`;
-        const cardsHtml = list.map(item => {
-          const q = `${city} ${item.name}`;
-          const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-          return `
-            <div class="bg-white p-4 rounded-xl border border-sand-200 shadow-sm space-y-2 place-card-hover">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h4 class="font-bold text-stone-900 text-sm">${escapeHtml(city)} · ${escapeHtml(item.name)}</h4>
-                  <span class="text-xs font-black text-amber-600">★ ${item.rating} <span class="text-stone-400 font-normal">(${item.reviews} 則評論)</span></span>
-                </div>
-                <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.tag)}</span>
-              </div>
-              <p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(item.desc)}</p>
-              <p class="text-[11px] text-stone-500">📍 ${escapeHtml(item.addr)}</p>
-              <div class="pt-2 border-t border-sand-100 flex flex-wrap items-center gap-2">
-                <a href="${url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition">Google 導航 ↗</a>
-                <button onclick="startHangoutWithPlace('${escapeHtml(city + ' · ' + item.name)}')" class="px-3 py-1.5 bg-sage-100 text-sage-800 text-xs font-bold rounded-lg transition">🤝 發起微光同行</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-        const moreUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(city + ' ' + (flags.isHotpot ? '火鍋' : '咖啡'))}`;
+      if (!isHsinchuRegion(city)) {
+        const catText = flags.isHotpot ? '火鍋 評分最高' : (flags.isCafe ? '咖啡廳 評分最高' : (flags.isPhoto ? '打卡熱點 評分最高' : '打卡熱點 評分最高推薦'));
+        const q = `${city} ${catText}`;
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+        const introText = `${state.profile.nickname}，已切換至「${city}」，直接以 Google Map 區域 + 打卡熱點評分最高推薦導航：`;
         appendAndScroll(`
           <div class="flex items-start gap-3">
             <img src="./dd31304c.png" class="w-8 h-8 rounded-full object-cover border border-amber-200 shrink-0" onerror="this.style.display='none'">
-            <div class="space-y-3 max-w-[90%] w-full">
+            <div class="space-y-2 max-w-[90%] w-full">
               <div class="bg-sand-50/90 p-4 rounded-2xl rounded-tl-sm border border-sand-200 shadow-sm text-stone-800 text-sm space-y-3">
                 <p class="font-medium text-stone-900">${escapeHtml(introText)}</p>
-                <div class="space-y-3">${cardsHtml}</div>
-                <div class="pt-2 text-center">
-                  <a href="${moreUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold rounded-xl transition">
-                    <span>🔍 在 Google 地圖展開「${escapeHtml(city)}」更多選擇 ↗</span>
+                <div class="bg-white p-4 rounded-xl border border-sand-200 space-y-2">
+                  <div class="font-bold text-stone-900 text-sm">${escapeHtml(city)} · 打卡熱點評分最高推薦</div>
+                  <p class="text-xs text-stone-600">查詢字串：${escapeHtml(q)}</p>
+                  <a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition">
+                    <span>開啟 Google 地圖導航 ↗</span>
                   </a>
                 </div>
               </div>
@@ -1992,8 +2070,19 @@
     }
 
     /* 8. 靈感占卜任務 (Gamified Quest) */
+    const QUEST_CAT_MAP = {
+      q_photo: '打卡熱點 評分最高',
+      q_roam: '慢活漫遊 評分最高',
+      q_cafe: '咖啡廳 評分最高',
+      q_hotpot: '火鍋 評分最高',
+      q_steak: '牛排 評分最高',
+      q_snack: '在地小吃 評分最高',
+      q_bike: '單車路線 評分最高'
+    };
+
     function renderQuestCard() {
       const q = state.currentQuest;
+      const reg = (document.getElementById('activeRegionInput')?.value || '新竹').trim() || '新竹';
       const spot = HSINCHU_SPOTS.find(s => s.id === q.spotId) || HSINCHU_SPOTS[0];
       const isCompleted = state.completedQuestIds.includes(q.id);
       const cardInner = document.getElementById('questCardInner');
@@ -2001,9 +2090,16 @@
 
       if (!cardInner || !btnCheckIn) return;
 
-      document.getElementById('questCardTitle').innerText = q.title;
-      document.getElementById('questCardDesc').innerText = q.desc;
-      document.getElementById('questCardSpotName').innerText = `${spot.name} (${spot.rating}★)`;
+      if (isHsinchuRegion(reg)) {
+        document.getElementById('questCardTitle').innerText = q.title;
+        document.getElementById('questCardDesc').innerText = q.desc;
+        document.getElementById('questCardSpotName').innerText = `${spot.name} (${spot.rating}★)`;
+      } else {
+        const catQ = QUEST_CAT_MAP[q.id] || '打卡熱點 評分最高';
+        document.getElementById('questCardTitle').innerText = `${reg}・${catQ}推薦`;
+        document.getElementById('questCardDesc').innerText = `目前已切換至「${reg}」，點擊「接受任務並在地圖定位」將直接開啟 Google Map ${reg} + ${catQ}。`;
+        document.getElementById('questCardSpotName').innerText = `${reg} · Google Map 打卡熱點評分最高推薦`;
+      }
       document.getElementById('questCardCategory').innerText = q.type === 'practical' ? '生活放肆犒賞卡' : '心靈療癒雞湯卡';
 
       if (isCompleted) {
@@ -2030,8 +2126,16 @@
     }
 
     function acceptQuestAndJumpMap() {
-      focusOnMapSpot(state.currentQuest.spotId);
-      showToast(`已鎖定目標座標：${state.currentQuest.title}`, 'fa-crosshairs');
+      const reg = (document.getElementById('activeRegionInput')?.value || '新竹').trim() || '新竹';
+      if (isHsinchuRegion(reg)) {
+        focusOnMapSpot(state.currentQuest.spotId);
+        showToast(`已鎖定目標座標：${state.currentQuest.title}`, 'fa-crosshairs');
+      } else {
+        const catQ = QUEST_CAT_MAP[state.currentQuest.id] || '打卡熱點 評分最高';
+        const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(reg + ' ' + catQ)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast(`已開啟 Google Map：${reg} ${catQ}`, 'fa-arrow-up-right-from-square');
+      }
     }
 
     function completeCurrentQuest() {
@@ -2466,5 +2570,103 @@
       return String(string).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
   </script>
+
+  <div id="apiEngineModal" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-sand-200 space-y-4">
+      <div class="flex justify-between items-center border-b border-sand-100 pb-3">
+        <h3 class="font-serif font-bold text-lg text-stone-900">推理引擎設定（示範／BYOK）</h3>
+        <button onclick="closeApiEngineModal()" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-stone-500">預設為免 Key 示範引擎；可選填 Groq 或 Google Gemini Key（僅存於記憶體，重整即清）。</p>
+      <input type="password" id="apiEngineKeyInput" placeholder="選填：gsk_... 或 AIzaSy..." class="w-full px-3.5 py-2 text-xs bg-sand-50 rounded-xl border border-sand-200">
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="clearApiEngineKey()" class="px-3 py-2 text-xs font-bold text-stone-500">切回示範引擎</button>
+        <button onclick="saveApiEngineKey()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl">套用</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (typeof selectedVoiceGender === 'undefined') var selectedVoiceGender = 'female';
+    if (typeof runtimeApiKey === 'undefined') var runtimeApiKey = '';
+
+    function onVoiceGenderChange() {
+      selectedVoiceGender = document.getElementById('voiceGenderSelect')?.value || 'female';
+      if (typeof showToast === 'function') showToast(selectedVoiceGender === 'male' ? '已切換為穩重男聲' : '已切換為溫柔女聲', 'fa-headphones');
+    }
+    function detectGeoLocation() {
+      if (!navigator.geolocation) return showToast?.('瀏覽器不支援定位，維持目前區域', 'fa-location-dot');
+      navigator.geolocation.getCurrentPosition(
+        () => showToast?.('已取得目前定位座標', 'fa-location-crosshairs'),
+        () => showToast?.('定位逾時，維持目前區域', 'fa-location-dot'),
+        { timeout: 3500 }
+      );
+    }
+    function openApiEngineModal() { document.getElementById('apiEngineModal')?.classList.remove('hidden'); }
+    function closeApiEngineModal() { document.getElementById('apiEngineModal')?.classList.add('hidden'); }
+    function saveApiEngineKey() {
+      runtimeApiKey = (document.getElementById('apiEngineKeyInput')?.value || '').trim();
+      const badge = document.getElementById('apiEngineBadgeText');
+      if (badge) badge.innerText = runtimeApiKey ? 'BYOK 已連線' : '示範引擎';
+      closeApiEngineModal();
+      showToast?.(runtimeApiKey ? '已套用 API Key（記憶體暫存）' : '已切回示範引擎');
+    }
+    function clearApiEngineKey() {
+      runtimeApiKey = '';
+      const inp = document.getElementById('apiEngineKeyInput');
+      if (inp) inp.value = '';
+      const badge = document.getElementById('apiEngineBadgeText');
+      if (badge) badge.innerText = '示範引擎';
+      closeApiEngineModal();
+      showToast?.('已切回示範引擎');
+    }
+    function applyProfileAvatarUI() {
+      const avatar = state?.profile?.avatarDataUrl || '';
+      const img = document.getElementById('badgeAvatarImg');
+      const icon = document.getElementById('badgeAvatarIcon');
+      const preview = document.getElementById('modalAvatarPreview');
+      if (avatar) {
+        if (img) { img.src = avatar; img.classList.remove('hidden'); }
+        if (icon) icon.classList.add('hidden');
+        if (preview) { preview.src = avatar; preview.style.display = 'block'; }
+      } else {
+        if (img) img.classList.add('hidden');
+        if (icon) icon.classList.remove('hidden');
+        if (preview) { preview.src = './dd31304c.png'; preview.style.display = 'block'; }
+      }
+    }
+    function handleProfilePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.profile.avatarDataUrl = reader.result;
+        const preview = document.getElementById('modalAvatarPreview');
+        if (preview) { preview.src = reader.result; preview.style.display = 'block'; }
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearProfilePhoto() {
+      if (state?.profile) state.profile.avatarDataUrl = '';
+      applyProfileAvatarUI();
+    }
+    const _origUpdateProfileDisplay = window.updateProfileDisplay;
+    window.updateProfileDisplay = function() {
+      if (typeof _origUpdateProfileDisplay === 'function') _origUpdateProfileDisplay();
+      applyProfileAvatarUI();
+    };
+    const _origSaveProfile = window.saveProfile;
+    window.saveProfile = function() {
+      const savedAvatar = state?.profile?.avatarDataUrl || '';
+      if (typeof _origSaveProfile === 'function') _origSaveProfile();
+      if (savedAvatar) {
+        state.profile.avatarDataUrl = savedAvatar;
+        localStorage.setItem('nestwind_profile', JSON.stringify(state.profile));
+      }
+      applyProfileAvatarUI();
+    };
+    document.addEventListener('DOMContentLoaded', () => setTimeout(applyProfileAvatarUI, 50));
+  </script>
+
 </body>
 </html>
